@@ -1,0 +1,71 @@
+# Controlled Organizational Pilot — Hardened Docker Compose Overlay
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# NOTE: Requires TLS-terminating reverse proxy (e.g., Caddy/Nginx/Cloudflare) in front of ports 3000 & 8000.
+
+services:
+  postgres:
+    restart: always
+    ports: []  # Do NOT expose Postgres directly to the host/internet in pilot
+    networks:
+      - internal_net
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+
+  backend:
+    restart: always
+    env_file:
+      - .env
+    environment:
+      APP_ENV: pilot
+      LOG_LEVEL: INFO
+    volumes:
+      - backend_storage:/app/data/storage  # No live source-code bind mount
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers"]
+    networks:
+      - internal_net
+      - edge_net
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: prod
+    restart: always
+    volumes: []  # No bind mounts in pilot
+    networks:
+      - edge_net
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+
+  db-backup:
+    image: postgres:16-alpine
+    profiles: ["backup"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-evidenceiq}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-evidenceiq}
+    volumes:
+      - ./scripts/backup_db.sh:/backup_db.sh:ro
+      - ./backups:/backups
+    entrypoint: ["sh", "-c", "chmod +x /backup_db.sh && /backup_db.sh /backups"]
+    networks:
+      - internal_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+networks:
+  internal_net:
+    internal: true
+  edge_net:

@@ -1,0 +1,14 @@
+Document ID: EVD-005
+Date: 18 December 2026
+Prepared by: Daniel Thomas
+Department: Administration
+
+During the routine inventory check on 17 December 2026, I noticed that the confidential vendor ledger was missing from the locked records cabinet.
+
+The last documented inventory confirmation was completed on 16 December 2026 at 05:00 PM.
+
+The cabinet access register shows that the cabinet was opened on 17 December 2026 at 09:45 AM using an authorized employee access card.
+
+The access register does not identify the individual who physically used the card.
+
+No forced-entry damage was observed.
